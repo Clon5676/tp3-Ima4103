@@ -89,7 +89,8 @@ def train():
     print('Test accuracy:', score[1])
     
     #Appicaiton 1 step 8, save the weights
-    model.save_weights('./F-MNISTFilter')# or model.save_weights('./F-MNISTFilter.weight.h5')
+    # model.save_weights('./F-MNISTFilter')# or 
+    model.save_weights('./F-MNISTFilter.weights.h5')
 
 
 
@@ -100,7 +101,8 @@ def inspect():
     
     #Application 2 step 3 load the model and its weights
     model = CNN(input_shape,num_classes)
-    model.load_weights('./F-MNISTFilter')# or model.load_weights('./F-MNISTFilter.weight.h5')
+    # model.load_weights('./F-MNISTFilter')# or 
+    model.load_weights('./F-MNISTFilter.weights.h5')
 
     #Application 2 step 4, perform filter explorations by iterating the each of model layer and print the name. Also, print the filter weights and biases for convolution layer
     for layer in model.layers:
@@ -132,7 +134,7 @@ def inspect():
     print(f"Layer Outputs: {layer_outputs}")
 
     #Application 2 step 9 use the defined output layers as parameter to current model, and use model.input as input parameters
-    activation_model = Model(inputs=model.input, outputs=layer_outputs)
+    activation_model = Model(inputs=model.inputs, outputs=layer_outputs)
 
     #Application 2 step 10, get an example of test data from x_test (through indexing) and put them to a variable
     example = 30
@@ -151,13 +153,19 @@ def inspect():
     print("Number of layer activations: " + str(len(activations)))
 
     #Application 2 step 15 get first activations through array indexer, with using indexing variable of 0, and print the shape
-    
+    sel_activation = activations[indexing]
+    print(f"First Layer Activation : {sel_activation.shape}")
+
+
     #Application 2 step 16 compare your activations with the sub output from model.summary for clarifications
-    
+    print(model.summary())
+
     #Application 2 step 17, plot the last features (32) from the first activation layer
+    plt.matshow(sel_activation[0, :, :, -1], cmap='summer')
+    plt.legend()
 
     #Application 2 step 18, use display activation function to plot the first activation
-    pass
+    display_activation(activations[0], 4, int(truediv(activations[0].shape[-1],4)))
 
 
 def gradCam():
