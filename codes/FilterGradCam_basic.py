@@ -6,7 +6,7 @@ import tensorflow as tf
 
 from tensorflow.keras.datasets import mnist, fashion_mnist
 from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Dense, Dropout, Flatten
+from tensorflow.keras.layers import Dense, Dropout, Flatten, Input
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
 from tensorflow.keras.optimizers import AdamW
 from tensorflow.keras.models import Model
@@ -17,8 +17,9 @@ from utils import display_activation, plotImage, plotImages, plot_filter, plot_l
 
 def CNN(input_shape, num_classes):
     model = Sequential()
-    model.add(Conv2D(32, kernel_size=(3, 3), activation='relu', input_shape=input_shape, name='conv2d_1'))
-    model.add(Conv2D(64, (3, 3), activation='relu',name='conv2d_2'))
+    model.add(Input(shape=input_shape))
+    model.add(Conv2D(32, kernel_size=(3, 3), activation='relu', name='conv2d_1'))
+    model.add(Conv2D(64, (3, 3), activation='relu', name='conv2d_2'))
     model.add(MaxPooling2D(pool_size=(2, 2)))
     model.add(Flatten())
     model.add(Dense(32, activation='relu'))
@@ -35,7 +36,7 @@ def process_data():
     (x_train, y_train), (x_test, y_test)  = mnist.load_data()
     
     #Exercise 4: 
-    #(x_train, y_train), (x_test, y_test)  = fashion_mnist.load_data()
+    (x_train, y_train), (x_test, y_test)  = fashion_mnist.load_data()
     
     #plotImages(x_train,y_train)
 
@@ -112,7 +113,7 @@ def inspect():
             print(filters.shape, biases.shape)
      
     #Application 2 Step 5, directly access the first layer using indexing (use variable indexing to hold the indexer)
-    indexing = 0
+    indexing = 1
     filters, biases = model.layers[indexing].get_weights()
     print(f"Filter Shape : {filters.shape}")
     print(f"Filters : {filters}")
@@ -124,10 +125,10 @@ def inspect():
     print(f'Before Normalisation, Min = {f_min} and Max = {f_max}')
     filters = (filters - f_min) / (f_max - f_min)
     print(f'After Normalisation, Min = {filters.min()} and Max = {filters.max()}')
-
+    filters_norm = (filters - f_min) / (f_max - f_min)
 
     #Application 2 Step 7 plot the filters and save manually
-    plot_filter(filters, 4, int(truediv(filters.shape[-1],4)))
+    plot_filter(filters_norm, 8, 8)
 
     #Application 2 step 8 get the layers to a list for sucessive features extractions. Use indexing on the model.layers
     layer_outputs = [layer.output for layer in model.layers[0:7]]
@@ -137,25 +138,26 @@ def inspect():
     activation_model = Model(inputs=model.inputs, outputs=layer_outputs)
 
     #Application 2 step 10, get an example of test data from x_test (through indexing) and put them to a variable
-    example = 30
-    img_tensor = x_test[example]
+    examples = [30]
+    for example_idx in examples:
+        print(f"\n--- Observing Features for Example Index: {example_idx} ---")
+        
+        # 
+        img_tensor = x_test[example_idx] 
+        
+        #Application 2 step 11, plot the example image using plotImage() function
+        plotImage(img_tensor) 
+        
+        #Application 2 step 12 Expand a first dimension to enable batching 
+        img_tensor_batch = np.expand_dims(img_tensor, axis=0) 
 
-    #Application 2 step 11, plot the example image using plotImage() function
-    plotImage(img_tensor)
-
-    #Application 2 step 12 Expand a first dimension to enable batching 
-    img_tensor = np.expand_dims(img_tensor, axis=0)
-
-    #Application 2 step 13, perform prediciton using the defined activation_model (through predict function)
-    activations = activation_model.predict(img_tensor)
-
-    #Application 2 step 14, print the number of extracted activations 
-    print("Number of layer activations: " + str(len(activations)))
-
-    #Application 2 step 15 get first activations through array indexer, with using indexing variable of 0, and print the shape
-    sel_activation = activations[indexing]
-    print(f"First Layer Activation : {sel_activation.shape}")
-
+        # #Application 2 step 13, perform prediciton using the defined activation_model (through predict function)
+        activations = activation_model.predict(img_tensor_batch) 
+        
+        #Application 2 step 15 get first activations through array indexer, with using indexing variable of 0, and print the shape
+        sel_activation = activations[indexing] 
+        print(f"Second Layer Activation Shape: {sel_activation.shape}")
+        display_activation(sel_activation, 8, 8)
 
     #Application 2 step 16 compare your activations with the sub output from model.summary for clarifications
     print(model.summary())
@@ -171,11 +173,22 @@ def inspect():
 def gradCam():
     
     #Application 3 step 2, load the dataset, model and its weights (Application 2 Step 2 and step 3).
+    x_train,y_train, x_test, y_test,input_shape, num_classes = process_data()
+    model = CNN(input_shape,num_classes)
+    model.load_weights('./F-MNISTFilter.weights.h5')
     
     #Application 3 Step 3, target the last layer to attach the gradient
+    layer_name = 'conv2d_2'
 
     #Application 3 step 4  try to test some image to calculate the associated heatmap.
-    pass
+    for i in range(5):
+        experiment = x_test[[i+10*i]]
+        make_heatmap = calc_gradcam_heatmap(experiment, model, layer_name)
+
+        plt.imshow(superimpose_image(experiment, make_heatmap))
+        plt.show()
+
+
     
 def main():
     
@@ -186,6 +199,7 @@ def main():
     inspect()
     
     #Application 3 Step 1, call function gradCam()
+    gradCam()
     
     #Application 4, repeat application 1 - 3 for Fashion MNIST (change the loading data to load fashionmnist instead). Be careful to save the trained model with different name
     pass
